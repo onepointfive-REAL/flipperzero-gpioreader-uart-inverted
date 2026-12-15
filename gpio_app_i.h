@@ -1,5 +1,5 @@
 #pragma once
-
+#include "legacy_compat.h"
 #include "gpio_app.h"
 #include "gpio_item.h"
 #include "scenes/gpio_scene.h"
