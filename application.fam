@@ -1,6 +1,6 @@
 App(
     appid="gpioreader",
-    name="GPIO Reader",
+    name="USB-UART Inverted",
     apptype=FlipperAppType.EXTERNAL,
     entry_point="gpio_app",
     cdefines=["APP_GPIOREADER"],
