@@ -120,7 +120,6 @@ static void usb_uart_serial_init(UsbUartBridge* usb_uart, uint8_t uart_ch) {
         furi_hal_uart_init(uart_ch, 115200);
     }
     furi_hal_uart_set_irq_cb(uart_ch, usb_uart_on_irq_cb, usb_uart);
-    usb_uart_force_invert(uart_ch);
 }
 
 static void usb_uart_serial_deinit(UsbUartBridge* usb_uart, uint8_t uart_ch) {
@@ -136,14 +135,12 @@ static void usb_uart_set_baudrate(UsbUartBridge* usb_uart, uint32_t baudrate) {
     if(baudrate != 0) {
         furi_hal_uart_set_br(usb_uart->cfg.uart_ch, baudrate);
         usb_uart->st.baudrate_cur = baudrate;
-        usb_uart_force_invert(usb_uart->cfg.uart_ch);
     } else {
         struct usb_cdc_line_coding* line_cfg =
             furi_hal_cdc_get_port_settings(usb_uart->cfg.vcp_ch);
         if(line_cfg->dwDTERate > 0) {
             furi_hal_uart_set_br(usb_uart->cfg.uart_ch, line_cfg->dwDTERate);
             usb_uart->st.baudrate_cur = line_cfg->dwDTERate;
-            usb_uart_force_invert(usb_uart->cfg.uart_ch);
         }
     }
 }
