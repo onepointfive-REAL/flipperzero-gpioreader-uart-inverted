@@ -1,7 +1,9 @@
 #pragma once
 
+#include <string.h>
 #include <furi.h>
 #include <furi_hal.h>
+#include <furi_hal_gpio.h>
 #include <furi_hal_serial.h>
 #include <furi_hal_serial_control.h>
 #include <stm32wbxx_ll_usart.h>
@@ -15,13 +17,13 @@
 /* 2. Suppress deprecated view_dispatcher_enable_queue warning */
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 
-/* 3. Safe no-op Cli stubs so usb_uart_vcp_init never crashes on missing records */
+/* 3. Safe no-op Cli stubs so usb_uart_vcp_init never touches missing records */
 typedef void Cli;
 #ifndef RECORD_CLI
 #define RECORD_CLI "cli"
 #endif
-static inline Cli* _compat_cli_open(void) { return NULL; }
-static inline void _compat_cli_close(void) {}
+#define furi_record_open(name) ((strcmp((name), RECORD_CLI) == 0) ? NULL : furi_record_open(name))
+#define furi_record_close(name) do { if(strcmp((name), RECORD_CLI) != 0) furi_record_close(name); } while(0)
 #define cli_session_open(cli, arg) UNUSED(cli)
 #define cli_session_close(cli) UNUSED(cli)
 
@@ -41,10 +43,22 @@ static void* _compat_ctxs[FuriHalSerialIdMax] = {NULL};
 
 static inline void _compat_apply_invert(uint8_t ch) {
     USART_TypeDef* usart = (ch == FuriHalSerialIdUsart) ? USART1 : LPUART1;
+
+    /* Switch RX pin from PullUp to PullDown so 0V inverted idle doesn't float high */
+    if(ch == FuriHalSerialIdUsart) {
+        furi_hal_gpio_init_ex(
+            &gpio_ext_pb7, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedVeryHigh, GpioAltFn7Usart1);
+    } else {
+        furi_hal_gpio_init_ex(
+            &gpio_ext_pc0, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedVeryHigh, GpioAltFn8Lpuart1);
+    }
+
     LL_USART_Disable(usart);
     LL_USART_SetTXPinLevel(usart, LL_USART_TXPIN_LEVEL_INVERTED);
     LL_USART_SetRXPinLevel(usart, LL_USART_RXPIN_LEVEL_INVERTED);
     LL_USART_Enable(usart);
+    while(!(LL_USART_IsActiveFlag_TEACK(usart) && LL_USART_IsActiveFlag_REACK(usart))) {
+    }
 }
 
 static inline void _compat_rx_trampoline(
@@ -79,6 +93,7 @@ static inline void furi_hal_uart_deinit(uint8_t ch) {
     }
 }
 
+/* Keep console_disable/enable mapped to USART1 init/deinit as legacy usb_uart_bridge.c expects */
 static inline void furi_hal_console_disable(void) {
     furi_hal_uart_init(FuriHalSerialIdUsart, 115200);
 }
@@ -89,8 +104,16 @@ static inline void furi_hal_console_enable(void) {
 
 static inline void furi_hal_uart_set_br(uint8_t ch, uint32_t baud) {
     if(_compat_handles[ch]) {
+        bool had_cb = (_compat_cbs[ch] != NULL);
+        if(had_cb) {
+            furi_hal_serial_async_rx_stop(_compat_handles[ch]);
+        }
         furi_hal_serial_set_br(_compat_handles[ch], baud);
         _compat_apply_invert(ch);
+        if(had_cb) {
+            furi_hal_serial_async_rx_start(
+                _compat_handles[ch], _compat_rx_trampoline, (void*)(uintptr_t)ch, false);
+        }
     }
 }
 
