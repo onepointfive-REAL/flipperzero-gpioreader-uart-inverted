@@ -47,10 +47,10 @@ static inline void _compat_apply_invert(uint8_t ch) {
     /* Switch RX pin from PullUp to PullDown so 0V inverted idle doesn't float high */
     if(ch == FuriHalSerialIdUsart) {
         furi_hal_gpio_init_ex(
-            &gpio_ext_pb7, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedVeryHigh, GpioAltFn7Usart1);
+            &gpio_usart_rx, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedVeryHigh, GpioAltFn7USART1);
     } else {
         furi_hal_gpio_init_ex(
-            &gpio_ext_pc0, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedVeryHigh, GpioAltFn8Lpuart1);
+            &gpio_ext_pc0, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedVeryHigh, GpioAltFn8LPUART1);
     }
 
     LL_USART_Disable(usart);
