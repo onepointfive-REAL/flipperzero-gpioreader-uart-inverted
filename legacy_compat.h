@@ -119,3 +119,16 @@ static inline void furi_hal_uart_tx(uint8_t ch, const uint8_t* data, size_t size
         furi_hal_serial_tx(_compat_handles[ch], data, size);
     }
 }
+
+/* 5. Stub missing ActiveConnection icon so no extra PNG is needed */
+#include <gui/icon_i.h>
+static const uint8_t _dummy_icon_data[] = {0x00};
+static const uint8_t* const _dummy_icon_frames[] = {_dummy_icon_data};
+static const Icon I_ActiveConnection_50x64 = {
+    .width = 1,
+    .height = 1,
+    .frame_count = 1,
+    .frame_rate = 0,
+    .frames = _dummy_icon_frames,
+};
+
