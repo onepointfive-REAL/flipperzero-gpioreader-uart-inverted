@@ -121,6 +121,7 @@ static inline void furi_hal_uart_tx(uint8_t ch, const uint8_t* data, size_t size
 }
 
 /* 5. Stub missing ActiveConnection icon so no extra PNG is needed */
+#include <gui/icon.h>
 #include <gui/icon_i.h>
 static const uint8_t _dummy_icon_data[] = {0x00};
 static const uint8_t* const _dummy_icon_frames[] = {_dummy_icon_data};
