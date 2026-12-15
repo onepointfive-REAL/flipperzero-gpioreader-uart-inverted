@@ -6,7 +6,6 @@
 #include <furi_hal_serial_control.h>
 #include <stm32wbxx_ll_usart.h>
 #include <dolphin/dolphin.h>
-#include <cli/cli_vcp.h>
 
 /* 1. Fix missing DOLPHIN_DEED macro */
 #ifndef DOLPHIN_DEED
@@ -16,13 +15,15 @@
 /* 2. Suppress deprecated view_dispatcher_enable_queue warning */
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 
-/* 3. Fix old Cli / cli_vcp API */
-typedef CliVcp Cli;
+/* 3. Safe no-op Cli stubs so usb_uart_vcp_init never crashes on missing records */
+typedef void Cli;
 #ifndef RECORD_CLI
-#define RECORD_CLI RECORD_CLI_VCP
+#define RECORD_CLI "cli"
 #endif
-#define cli_session_open(cli, arg) cli_vcp_enable(cli)
-#define cli_session_close(cli) cli_vcp_disable(cli)
+static inline Cli* _compat_cli_open(void) { return NULL; }
+static inline void _compat_cli_close(void) {}
+#define cli_session_open(cli, arg) UNUSED(cli)
+#define cli_session_close(cli) UNUSED(cli)
 
 /* 4. Map old FuriHalUartId & furi_hal_uart_* calls to modern furi_hal_serial_* + Inversion */
 #define FuriHalUartIdUSART1  FuriHalSerialIdUsart
@@ -79,19 +80,11 @@ static inline void furi_hal_uart_deinit(uint8_t ch) {
 }
 
 static inline void furi_hal_console_disable(void) {
-    /* Tell CLI VCP to release USART1 before acquiring it */
-    CliVcp* cli = furi_record_open(RECORD_CLI_VCP);
-    cli_vcp_disable(cli);
-    furi_record_close(RECORD_CLI_VCP);
-    furi_delay_ms(10);
     furi_hal_uart_init(FuriHalSerialIdUsart, 115200);
 }
 
 static inline void furi_hal_console_enable(void) {
     furi_hal_uart_deinit(FuriHalSerialIdUsart);
-    CliVcp* cli = furi_record_open(RECORD_CLI_VCP);
-    cli_vcp_enable(cli);
-    furi_record_close(RECORD_CLI_VCP);
 }
 
 static inline void furi_hal_uart_set_br(uint8_t ch, uint32_t baud) {
