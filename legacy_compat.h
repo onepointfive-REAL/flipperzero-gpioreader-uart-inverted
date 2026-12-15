@@ -59,29 +59,13 @@ static inline void _compat_rx_trampoline(
     }
 }
 
-static inline void furi_hal_console_disable(void) {
-    if(!_compat_handles[FuriHalSerialIdUsart]) {
-        _compat_handles[FuriHalSerialIdUsart] =
-            furi_hal_serial_control_acquire(FuriHalSerialIdUsart);
-        furi_hal_serial_init(_compat_handles[FuriHalSerialIdUsart], 115200);
-        _compat_apply_invert(FuriHalSerialIdUsart);
-    }
-}
-
-static inline void furi_hal_console_enable(void) {
-    if(_compat_handles[FuriHalSerialIdUsart]) {
-        furi_hal_serial_async_rx_stop(_compat_handles[FuriHalSerialIdUsart]);
-        furi_hal_serial_deinit(_compat_handles[FuriHalSerialIdUsart]);
-        furi_hal_serial_control_release(_compat_handles[FuriHalSerialIdUsart]);
-        _compat_handles[FuriHalSerialIdUsart] = NULL;
-    }
-}
-
 static inline void furi_hal_uart_init(uint8_t ch, uint32_t baud) {
     if(!_compat_handles[ch]) {
         _compat_handles[ch] = furi_hal_serial_control_acquire(ch);
-        furi_hal_serial_init(_compat_handles[ch], baud);
-        _compat_apply_invert(ch);
+        if(_compat_handles[ch]) {
+            furi_hal_serial_init(_compat_handles[ch], baud);
+            _compat_apply_invert(ch);
+        }
     }
 }
 
@@ -92,6 +76,22 @@ static inline void furi_hal_uart_deinit(uint8_t ch) {
         furi_hal_serial_control_release(_compat_handles[ch]);
         _compat_handles[ch] = NULL;
     }
+}
+
+static inline void furi_hal_console_disable(void) {
+    /* Tell CLI VCP to release USART1 before acquiring it */
+    CliVcp* cli = furi_record_open(RECORD_CLI_VCP);
+    cli_vcp_disable(cli);
+    furi_record_close(RECORD_CLI_VCP);
+    furi_delay_ms(10);
+    furi_hal_uart_init(FuriHalSerialIdUsart, 115200);
+}
+
+static inline void furi_hal_console_enable(void) {
+    furi_hal_uart_deinit(FuriHalSerialIdUsart);
+    CliVcp* cli = furi_record_open(RECORD_CLI_VCP);
+    cli_vcp_enable(cli);
+    furi_record_close(RECORD_CLI_VCP);
 }
 
 static inline void furi_hal_uart_set_br(uint8_t ch, uint32_t baud) {
@@ -132,4 +132,3 @@ static const Icon I_ActiveConnection_50x64 = {
     .frame_rate = 0,
     .frames = _dummy_icon_frames,
 };
-
