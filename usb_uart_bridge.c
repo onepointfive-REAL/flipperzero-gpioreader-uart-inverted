@@ -5,16 +5,8 @@
 #include "cli/cli_vcp.h"
 #include <toolbox/api_lock.h>
 #include "cli/cli.h"
+#include "legacy_compat.h"
 
-#include <stm32wbxx_ll_usart.h>
-
-static void usb_uart_force_invert(uint8_t uart_ch) {
-    USART_TypeDef* usart = (uart_ch == FuriHalUartIdUSART1) ? USART1 : LPUART1;
-    LL_USART_Disable(usart);
-    LL_USART_SetTXPinLevel(usart, LL_USART_TXPIN_LEVEL_INVERTED);
-    LL_USART_SetRXPinLevel(usart, LL_USART_RXPIN_LEVEL_INVERTED);
-    LL_USART_Enable(usart);
-}
 
 
 #define USB_CDC_PKT_LEN CDC_DATA_SZ
